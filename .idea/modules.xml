@@ -3,6 +3,7 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/konobargo.iml" filepath="$PROJECT_DIR$/.idea/konobargo.iml" />
+      <module fileurl="file://$PROJECT_DIR$/android/konobargo_android.iml" filepath="$PROJECT_DIR$/android/konobargo_android.iml" />
     </modules>
   </component>
 </project>
