@@ -52,7 +52,7 @@ class AuthService {
       _currentUser = user;
       return true;
     }
-    return false;
+
   }
 
   // Dohvati trenutnog korisnika

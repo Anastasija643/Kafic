@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
-import '../models/user.dart';
-import '../services/auth_service.dart';
-import '../services/menu_service.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
+import '../providers/table_provider.dart';
+import '../providers/menu_provider.dart';
+import '../providers/order_provider.dart';
+import 'waiter/tables_screen.dart';
+// TODO: import 'admin/admin_dashboard.dart' kada napravimo
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -11,51 +15,39 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final AuthService _authService = AuthService();
-  final MenuService _menuService = MenuService();
-
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-
-  bool _isLoading = false;
   String? _errorMessage;
 
   Future<void> _login() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-    final success = await _authService.login(
+    final success = await authProvider.login(
       _usernameController.text.trim(),
       _passwordController.text.trim(),
     );
 
-    setState(() {
-      _isLoading = false;
-    });
-
     if (success) {
-      final user = _authService.getCurrentUser();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Dobrodošli, ${user!.fullName}!')),
-        );
-
-        // Za sada samo pokazujemo poruku, kasnije ćemo navigirati
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Uspješna prijava'),
-            content: Text('Ulogovani ste kao: ${user.role == UserRole.admin ? "ADMIN" : "KELNER"}'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('OK'),
-              ),
-            ],
+          SnackBar(
+            content: Text('Dobrodošli, ${authProvider.currentUser!.fullName}!'),
           ),
         );
+
+        // Navigacija na osnovu uloge
+        if (authProvider.isAdmin) {
+          // TODO: Navigator.pushReplacementNamed(context, '/admin');
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Admin panel u izradi...')),
+          );
+        } else {
+          // Učitaj stolove i idi na tables screen
+          await Provider.of<TableProvider>(context, listen: false).loadTables();
+          if (mounted) {
+            Navigator.pushReplacementNamed(context, '/tables');
+          }
+        }
       }
     } else {
       setState(() {
@@ -66,6 +58,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+
     return Scaffold(
       body: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -74,15 +68,12 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo
                 Icon(
                   Icons.restaurant_menu,
                   size: 80,
                   color: Theme.of(context).primaryColor,
                 ),
                 const SizedBox(height: 20),
-
-                // Naslov
                 const Text(
                   'Konobar Go',
                   style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
@@ -93,33 +84,25 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(fontSize: 16, color: Colors.grey),
                 ),
                 const SizedBox(height: 40),
-
-                // Polje za username
                 TextField(
                   controller: _usernameController,
                   decoration: const InputDecoration(
                     labelText: 'Korisničko ime',
-                    hintText: 'Unesite vaše korisničko ime',
                     prefixIcon: Icon(Icons.person),
                     border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 16),
-
-                // Polje za šifru
                 TextField(
                   controller: _passwordController,
                   obscureText: true,
                   decoration: const InputDecoration(
                     labelText: 'Šifra',
-                    hintText: 'Unesite vašu šifru',
                     prefixIcon: Icon(Icons.lock),
                     border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 24),
-
-                // Poruka o grešci
                 if (_errorMessage != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
@@ -128,26 +111,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: const TextStyle(color: Colors.red),
                     ),
                   ),
-
-                // Dugme za prijavu
                 SizedBox(
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
-                    onPressed: _isLoading ? null : _login,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).primaryColor,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: _isLoading
-                        ? const CircularProgressIndicator(color: Colors.white)
+                    onPressed: authProvider.isLoading ? null : _login,
+                    child: authProvider.isLoading
+                        ? const CircularProgressIndicator()
                         : const Text('Prijavi se', style: TextStyle(fontSize: 18)),
                   ),
                 ),
-
                 const SizedBox(height: 30),
-
-                // Demo podaci (samo za testiranje)
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -157,11 +131,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     children: [
                       const Text(
-                        'Demo podaci za testiranje:',
+                        'Demo podaci:',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
-                      const Text('📱 ADMIN: admin / admin123'),
+                      const Text('👑 ADMIN: admin / admin123'),
                       const Text('👨‍🍳 KELNER: marko / 1234'),
                       const Text('👩‍🍳 KELNER: jelena / 1234'),
                     ],
