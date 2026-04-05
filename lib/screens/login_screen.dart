@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/table_provider.dart';
-import '../providers/menu_provider.dart';
-import '../providers/order_provider.dart';
-import 'waiter/tables_screen.dart';
-// TODO: import 'admin/admin_dashboard.dart' kada napravimo
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -37,10 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
         // Navigacija na osnovu uloge
         if (authProvider.isAdmin) {
-          // TODO: Navigator.pushReplacementNamed(context, '/admin');
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Admin panel u izradi...')),
-          );
+          Navigator.pushReplacementNamed(context, '/admin');
         } else {
           // Učitaj stolove i idi na tables screen
           await Provider.of<TableProvider>(context, listen: false).loadTables();

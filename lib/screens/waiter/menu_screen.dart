@@ -204,7 +204,7 @@ class _MenuScreenState extends State<MenuScreen> with SingleTickerProviderStateM
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        childAspectRatio: 0.75,
+        childAspectRatio: 0.65,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
       ),
@@ -243,7 +243,6 @@ class _MenuScreenState extends State<MenuScreen> with SingleTickerProviderStateM
 class _MenuItemCard extends StatelessWidget {
   final MenuItem item;
   final VoidCallback onAdd;
-
   const _MenuItemCard({
     required this.item,
     required this.onAdd,
@@ -261,7 +260,7 @@ class _MenuItemCard extends StatelessWidget {
         children: [
           // Slika (placeholder)
           Expanded(
-            flex: 3,
+            flex: 1,
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.grey.shade200,
@@ -281,7 +280,7 @@ class _MenuItemCard extends StatelessWidget {
           ),
           // Informacije o proizvodu
           Expanded(
-            flex: 2,
+            flex: 1,
             child: Padding(
               padding: const EdgeInsets.all(8.0),
               child: Column(

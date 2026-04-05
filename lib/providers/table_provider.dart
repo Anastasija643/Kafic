@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../models/table.dart';
-import '../models/order_item.dart';
 import '../services/table_service.dart';
 
 
@@ -34,6 +33,16 @@ class TableProvider extends ChangeNotifier {
   void releaseTable(int tableId) {
     _tableService.releaseTable(tableId);
     loadTables(); // Osvježi listu
+  }
+
+  Future<void> addTable(CafeTable table) async {
+    _tableService.addTable(table);
+    await loadTables();
+  }
+
+  Future<void> deleteTable(int tableId) async {
+    _tableService.deleteTable(tableId);
+    await loadTables();
   }
 
   CafeTable? getTableById(int id) {
