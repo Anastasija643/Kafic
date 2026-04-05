@@ -344,7 +344,16 @@ class _TablesManagementTabState extends State<TablesManagementTab> {
       return;
     }
 
-    // TODO: Implementirati addTable u TableService
+    // Kreiramo novi sto i šaljemo ga provideru
+    final noviSto = CafeTable(
+      id: number, // Za ID koristimo sam broj stola kako ne bi bilo duplikata
+      number: number,
+      isOccupied: false,
+      orders: [],
+      totalAmount: 0.0,
+    );
+    provider.addTable(noviSto);
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Sto $number dodat')),
     );
@@ -364,7 +373,8 @@ class _TablesManagementTabState extends State<TablesManagementTab> {
           ),
           TextButton(
             onPressed: () {
-              // TODO: Implementirati deleteTable u TableService
+              // Pozivamo brisanje iz providera
+              provider.deleteTable(table.id);
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Sto ${table.number} obrisan')),
@@ -575,7 +585,7 @@ class StatisticsTab extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '${((zauzetiStolovi / ukupnoStolova) * 100).toStringAsFixed(1)}% popunjeno',
+                      '${ukupnoStolova > 0 ? ((zauzetiStolovi / ukupnoStolova) * 100).toStringAsFixed(1) : 0}% popunjeno',
                       style: const TextStyle(fontSize: 16),
                     ),
                   ],

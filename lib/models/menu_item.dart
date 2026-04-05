@@ -1,11 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:hive/hive.dart';
 
-class MenuItem {
+part 'menu_item.g.dart';
+
+@HiveType(typeId: 0)
+enum MenuCategory {
+  @HiveField(0) coffee,
+  @HiveField(1) tea,
+  @HiveField(2) hotChocolate,
+  @HiveField(3) coldDrinks,
+  @HiveField(4) alcohol,
+  @HiveField(5) softDrinks,
+  @HiveField(6) food,
+  @HiveField(7) desserts,
+}
+
+@HiveType(typeId: 1)
+class MenuItem extends HiveObject {
+  @HiveField(0)
   final String id;
-   String name;
+  @HiveField(1)
+  String name;
+  @HiveField(2)
   double price;
+  @HiveField(3)
   final MenuCategory category;
+  @HiveField(4)
   bool isAvailable;
+  @HiveField(5)
   final String? description;
 
   MenuItem({
@@ -16,17 +38,6 @@ class MenuItem {
     this.isAvailable = true,
     this.description,
   });
-}
-
-enum MenuCategory {
-  coffee,
-  tea,
-  hotChocolate,
-  coldDrinks,
-  alcohol,
-  softDrinks,
-  food,
-  desserts,
 }
 
 // Ovo će pomoći za prikaz na ekranu (svaka kategorija ima ime i ikonu)

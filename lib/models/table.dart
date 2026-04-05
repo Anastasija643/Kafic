@@ -1,14 +1,27 @@
+import 'package:hive/hive.dart';
 import 'order_item.dart';
 
-class CafeTable {
+part 'table.g.dart';
+
+@HiveType(typeId: 3)
+class CafeTable extends HiveObject {
+  @HiveField(0)
   final int id;
+  @HiveField(1)
   final int number;
+  @HiveField(2)
   int positionX;
+  @HiveField(3)
   int positionY;
+  @HiveField(4)
   bool isOccupied;
+  @HiveField(5)
   String? waiterId;
+  @HiveField(6)
   DateTime? occupiedSince;
+  @HiveField(7)
   List<OrderItem> orders;
+  @HiveField(8)
   double totalAmount;
 
   CafeTable({

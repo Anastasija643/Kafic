@@ -1,108 +1,83 @@
+import 'package:hive/hive.dart';
 import '../models/table.dart';
 import '../models/order_item.dart';
 
 class TableService {
-  List<CafeTable> _tables = [];
+  final Box<CafeTable> _tableBox = Hive.box<CafeTable>('tables');
 
-  TableService() {
-    _initMockTables();
-  }
+  List<CafeTable> getAllTables() => _tableBox.values.toList();
 
-  void _initMockTables() {
-    _tables = List.generate(15, (index) => CafeTable(
-      id: index + 1,
-      number: index + 1,
-      positionX: (index % 5) * 100,
-      positionY: (index ~/ 5) * 120,
-      isOccupied: false,
-      orders: [],
-      totalAmount: 0.0,  // ISPRAVLJENO: double umjesto int
-    ));
-  }
-
-  // Dohvatanje svih stolova
-  List<CafeTable> getAllTables() => _tables;
-
-  // Dohvatanje jednog stola po ID
   CafeTable? getTableById(int id) {
-    try {
-      return _tables.firstWhere((t) => t.id == id);
-    } catch (e) {
-      return null;
-    }
+    return _tableBox.get(id);
   }
 
-  // Zauzimanje stola
   bool occupyTable(int tableId, String waiterId) {
-    final index = _tables.indexWhere((t) => t.id == tableId);
-    if (index != -1 && !_tables[index].isOccupied) {
-      _tables[index] = _tables[index].copyWith(
+    final table = _tableBox.get(tableId);
+    if (table != null && !table.isOccupied) {
+      final updatedTable = table.copyWith(
         isOccupied: true,
         waiterId: waiterId,
         occupiedSince: DateTime.now(),
       );
+      _tableBox.put(tableId, updatedTable);
       return true;
     }
     return false;
   }
 
-  // Oslobađanje stola (kad se plati račun)
   bool releaseTable(int tableId) {
-    final index = _tables.indexWhere((t) => t.id == tableId);
-    if (index != -1 && _tables[index].isOccupied) {
-      _tables[index] = _tables[index].copyWith(
+    final table = _tableBox.get(tableId);
+    if (table != null && table.isOccupied) {
+      final updatedTable = table.copyWith(
         isOccupied: false,
         waiterId: null,
         occupiedSince: null,
         orders: [],
-        totalAmount: 0.0,  // ISPRAVLJENO: double umjesto int
+        totalAmount: 0.0,
       );
+      _tableBox.put(tableId, updatedTable);
       return true;
     }
     return false;
   }
 
-  // Dodavanje porudžbine na sto
   bool addOrderToTable(int tableId, OrderItem order) {
-    final index = _tables.indexWhere((t) => t.id == tableId);
-    if (index != -1) {
-      final updatedOrders = [..._tables[index].orders, order];
-      // ISPRAVLJENO: 0.0 umjesto 0 (double umjesto int)
+    final table = _tableBox.get(tableId);
+    if (table != null) {
+      final updatedOrders = [...table.orders, order];
       final newTotal = updatedOrders.fold(0.0, (sum, item) => sum + item.total);
-      _tables[index] = _tables[index].copyWith(
+
+      final updatedTable = table.copyWith(
         orders: updatedOrders,
         totalAmount: newTotal,
       );
+      _tableBox.put(tableId, updatedTable);
       return true;
     }
     return false;
   }
 
-  // Uklanjanje stavke iz porudžbine
   bool removeOrderItem(int tableId, String orderItemId) {
-    final index = _tables.indexWhere((t) => t.id == tableId);
-    if (index != -1) {
-      final updatedOrders = _tables[index].orders
-          .where((item) => item.id != orderItemId)
-          .toList();
-      // ISPRAVLJENO: 0.0 umjesto 0 (double umjesto int)
+    final table = _tableBox.get(tableId);
+    if (table != null) {
+      final updatedOrders = table.orders.where((item) => item.id != orderItemId).toList();
       final newTotal = updatedOrders.fold(0.0, (sum, item) => sum + item.total);
-      _tables[index] = _tables[index].copyWith(
+
+      final updatedTable = table.copyWith(
         orders: updatedOrders,
         totalAmount: newTotal,
       );
+      _tableBox.put(tableId, updatedTable);
       return true;
     }
     return false;
   }
 
-  // Ažuriranje količine stavke
   bool updateOrderItemQuantity(int tableId, String orderItemId, int newQuantity) {
-    final index = _tables.indexWhere((t) => t.id == tableId);
-    if (index != -1) {
-      final updatedOrders = _tables[index].orders.map((item) {
+    final table = _tableBox.get(tableId);
+    if (table != null) {
+      final updatedOrders = table.orders.map((item) {
         if (item.id == orderItemId) {
-          // ISPRAVLJENO: Pravimo novi OrderItem umjesto copyWith
           return OrderItem(
             id: item.id,
             menuItemId: item.menuItemId,
@@ -116,42 +91,38 @@ class TableService {
         return item;
       }).toList();
 
-      // ISPRAVLJENO: 0.0 umjesto 0 (double umjesto int)
       final newTotal = updatedOrders.fold(0.0, (sum, item) => sum + item.total);
-      _tables[index] = _tables[index].copyWith(
+
+      final updatedTable = table.copyWith(
         orders: updatedOrders,
         totalAmount: newTotal,
       );
+      _tableBox.put(tableId, updatedTable);
       return true;
     }
     return false;
   }
 
-  // ADMIN FUNKCIJE
-
-  // Dodavanje novog stola
   void addTable(CafeTable table) {
-    _tables.add(table);
+    _tableBox.put(table.id, table);
   }
 
-  // Brisanje stola
   bool deleteTable(int tableId) {
-    final index = _tables.indexWhere((t) => t.id == tableId);
-    if (index != -1) {
-      _tables.removeAt(index);
+    if (_tableBox.containsKey(tableId)) {
+      _tableBox.delete(tableId);
       return true;
     }
     return false;
   }
 
-  // Ažuriranje pozicije stola (za admin panel)
   bool updateTablePosition(int tableId, int x, int y) {
-    final index = _tables.indexWhere((t) => t.id == tableId);
-    if (index != -1) {
-      _tables[index] = _tables[index].copyWith(
+    final table = _tableBox.get(tableId);
+    if (table != null) {
+      final updatedTable = table.copyWith(
         positionX: x,
         positionY: y,
       );
+      _tableBox.put(tableId, updatedTable);
       return true;
     }
     return false;
