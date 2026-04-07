@@ -30,7 +30,7 @@ class TableProvider extends ChangeNotifier {
     loadTables(); // Osvježi listu
   }
 
-  void releaseTable(int tableId) {
+  Future<void> releaseTable(int tableId) async {
     _tableService.releaseTable(tableId);
     loadTables(); // Osvježi listu
   }

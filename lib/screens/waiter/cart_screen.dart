@@ -158,61 +158,89 @@ class CartScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.grey,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: const Text('Nastavi sa poručivanjem'),
-                      ),
+
+                // Dugme za nastavak poručivanja
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.grey,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: orderProvider.isLoading
-                            ? null
-                            : () async {
-                          final success = await orderProvider.submitOrder();
-                          if (success) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Porudžbina poslana!'),
-                                  backgroundColor: Colors.green,
-                                ),
-                              );
-                              Navigator.pop(context);
-                            }
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.deepPurple,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: orderProvider.isLoading
-                            ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor:
-                            AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        )
-                            : const Text('POŠALJI PORUDŽBINU'),
-                      ),
-                    ),
-                  ],
+                    child: const Text('Nastavi sa poručivanjem'),
+                  ),
                 ),
-                const SizedBox(height: 16),
+
+                const SizedBox(height: 12),
+
+                // DUGME ZA OSLOBAĐANJE STOLA (BEZ RAČUNA)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final tableId = orderProvider.currentTableId;
+                      if (tableId == null) return;
+
+                      final table = tableProvider.getTableById(tableId);
+                      if (table == null) return;
+
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('⚠️ Oslobodi sto'),
+                          content: Text(
+                            'Da li ste sigurni da želite osloboditi sto ${table.number}?\n\n'
+                                'Sve neposlane porudžbine za ovaj sto će biti izgubljene!',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('ODUSTANI'),
+                            ),
+                            ElevatedButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.red,
+                                foregroundColor: Colors.white,
+                              ),
+                              child: const Text('OSLOBODI STO'),
+                            ),
+                          ],
+                        ),
+                      );
+
+                      if (confirm == true) {
+                        await tableProvider.releaseTable(tableId);
+                        orderProvider.clearOrder();
+
+                        if (context.mounted) {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('✅ Sto ${table.number} je oslobođen!'),
+                              backgroundColor: Colors.orange,
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.orange,
+                      side: const BorderSide(color: Colors.orange),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    icon: const Icon(Icons.clear_all),
+                    label: const Text('OSLOBODI STO (BEZ RAČUNA)'),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
                 // Dugme za izdavanje računa i zatvaranje stola
                 SizedBox(
                   width: double.infinity,
@@ -328,10 +356,8 @@ class CartScreen extends StatelessWidget {
                                 ),
                                 ElevatedButton(
                                   onPressed: () async {
-                                    // Zatvori dijalog za račun
                                     Navigator.pop(context);
 
-                                    // Prikaži loading
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
                                         content: Text('Obrađujem račun...'),
@@ -339,17 +365,11 @@ class CartScreen extends StatelessWidget {
                                       ),
                                     );
 
-                                    // Generiši račun i oslobodi sto
                                     final total = await orderProvider.generateBill(tableId);
-
-                                    // Osvježi stolove
                                     await tableProvider.loadTables();
 
                                     if (context.mounted) {
-                                      // Zatvori CartScreen
                                       Navigator.pop(context);
-
-                                      // Prikaži potvrdu
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
                                           content: Text('✅ Račun plaćen: $total RSD, sto ${table.number} je slobodan!'),

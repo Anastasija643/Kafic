@@ -49,7 +49,9 @@ Service (logika)
 Database / API
 
 
-📁 Struktura projekta
+## 📁 Struktura projekta
+
+```text
 lib/
 ├── models/              # MODEL SLOJ
 │   ├── user.dart
@@ -97,4 +99,5 @@ lib/
 │   ├── helpers.dart
 │   └── themes.dart
 │
-└── main.dart
+└── main.dart            # ULAZNA TAČKA
+```
