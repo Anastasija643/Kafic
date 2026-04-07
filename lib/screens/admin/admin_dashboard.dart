@@ -211,7 +211,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
               TextField(
                 controller: _priceController,
                 decoration: const InputDecoration(
-                  labelText: 'Cijena (KM)',
+                  labelText: 'Cijena (RSD)',
                   border: OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.number,
@@ -278,7 +278,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                 child: ListTile(
                   leading: Icon(item.category.icon, size: 30),
                   title: Text(item.name),
-                  subtitle: Text('${item.price.toStringAsFixed(2)} KM'),
+                  subtitle: Text('${item.price.toStringAsFixed(2)} RSD'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
