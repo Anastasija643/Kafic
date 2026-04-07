@@ -379,7 +379,7 @@ class _TablesManagementTabState extends State<TablesManagementTab> {
   }
 }
 
-// ==================== TAB 3: UPRAVLJANJE KELNERIMA ====================
+// ==================== TAB 3: UPRAVLJANJE Konobarima ====================
 
 class WaitersManagementTab extends StatefulWidget {
   const WaitersManagementTab({super.key});
@@ -413,7 +413,7 @@ class _WaitersManagementTabState extends State<WaitersManagementTab> {
       _passwordController.text,
     );
 
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kelner uspešno dodat!')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Konobar uspešno dodat!')));
 
     _fullNameController.clear();
     _usernameController.clear();
@@ -424,15 +424,15 @@ class _WaitersManagementTabState extends State<WaitersManagementTab> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Brisanje kelnera'),
-        content: Text('Da li ste sigurni da želite da obrišete kelnera $name?'),
+        title: const Text('Brisanje konobara'),
+        content: Text('Da li ste sigurni da želite da obrišete konobara $name?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Odustani')),
           TextButton(
             onPressed: () {
               provider.deleteWaiter(id);
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kelner obrisan')));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Konobar obrisan')));
             },
             child: const Text('Obriši', style: TextStyle(color: Colors.red)),
           ),
@@ -448,7 +448,7 @@ class _WaitersManagementTabState extends State<WaitersManagementTab> {
 
     return Column(
       children: [
-        // Forma za dodavanje kelnera
+        // Forma za dodavanje konobara
         Container(
           padding: const EdgeInsets.all(16),
           margin: const EdgeInsets.all(16),
@@ -459,7 +459,7 @@ class _WaitersManagementTabState extends State<WaitersManagementTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Dodaj novog kelnera', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text('Dodaj novog konobara', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               TextField(
                 controller: _fullNameController,
@@ -488,13 +488,13 @@ class _WaitersManagementTabState extends State<WaitersManagementTab> {
               ElevatedButton(
                 onPressed: () => _addWaiter(authProvider),
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16)),
-                child: const Text('DODAJ KELNERA', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: const Text('DODAJ KONOBARA', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           ),
         ),
 
-        // Lista postojećih kelnera
+        // Lista postojećih kONOBARA
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.all(8),
