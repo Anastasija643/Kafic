@@ -64,7 +64,7 @@ class _AdminDashboardState extends State<AdminDashboard> with SingleTickerProvid
           tabs: const [
             Tab(text: '📋 Meni', icon: Icon(Icons.restaurant_menu)),
             Tab(text: '🪑 Stolovi', icon: Icon(Icons.table_restaurant)),
-            Tab(text: '🧑‍🍳 Kelneri', icon: Icon(Icons.people)),
+            Tab(text: '🧑‍🍳 Konobari', icon: Icon(Icons.people)),
             Tab(text: '📊 Statistika', icon: Icon(Icons.bar_chart)),
           ],
         ),
