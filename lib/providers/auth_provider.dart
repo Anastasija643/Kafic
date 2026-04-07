@@ -36,4 +36,26 @@ class AuthProvider extends ChangeNotifier {
     _currentUser = null;
     notifyListeners();
   }
+  // Dohvatanje liste kelnera
+  List<User> get allWaiters => _authService.getAllWaiters();
+
+  // Dodavanje novog kelnera
+  Future<void> addWaiter(String fullName, String username, String password) async {
+    final newWaiter = User(
+      id: DateTime.now().millisecondsSinceEpoch.toString(), // Generišemo jedinstven ID
+      username: username,
+      password: password,
+      fullName: fullName,
+      role: UserRole.waiter,
+      createdAt: DateTime.now(),
+    );
+    await _authService.addWaiter(newWaiter);
+    notifyListeners(); // Osvježavamo UI
+  }
+
+  // Brisanje kelnera
+  Future<void> deleteWaiter(String id) async {
+    await _authService.deleteWaiter(id);
+    notifyListeners(); // Osvježavamo UI
+  }
 }

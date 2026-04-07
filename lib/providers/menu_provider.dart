@@ -54,14 +54,14 @@ class MenuProvider extends ChangeNotifier {
 
   // Dodavanje novog proizvoda
   Future<void> addMenuItem(MenuItem item) async {
-    _menuService.addMenuItem(item);
-    await loadMenu();  // Osvježavamo listu
+    await _menuService.addMenuItem(item); // DODAT await
+    await loadMenu();
   }
 
   // Ažuriranje proizvoda
   Future<void> updateMenuItem(String id, String newName, double newPrice) async {
-    _menuService.updateMenuItem(id, newName, newPrice);
-    await loadMenu();  // Osvježavamo listu
+    await _menuService.updateMenuItem(id, newName, newPrice); // DODAT await
+    await loadMenu();
   }
 
   // Brisanje proizvoda
@@ -72,7 +72,7 @@ class MenuProvider extends ChangeNotifier {
 
   // Uključi/isključi dostupnost
   Future<void> toggleAvailability(String id) async {
-    _menuService.toggleAvailability(id);
-    await loadMenu();  // Osvježavamo listu
+    await _menuService.toggleAvailability(id); // DODAT await
+    await loadMenu();
   }
 }
