@@ -22,7 +22,8 @@ class _AdminDashboardState extends State<AdminDashboard> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    // PROMENJENO: Sada imamo 4 taba
+    _tabController = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -59,9 +60,11 @@ class _AdminDashboardState extends State<AdminDashboard> with SingleTickerProvid
         ],
         bottom: TabBar(
           controller: _tabController,
+          isScrollable: true,
           tabs: const [
             Tab(text: '📋 Meni', icon: Icon(Icons.restaurant_menu)),
             Tab(text: '🪑 Stolovi', icon: Icon(Icons.table_restaurant)),
+            Tab(text: '🧑‍🍳 Kelneri', icon: Icon(Icons.people)),
             Tab(text: '📊 Statistika', icon: Icon(Icons.bar_chart)),
           ],
         ),
@@ -71,6 +74,7 @@ class _AdminDashboardState extends State<AdminDashboard> with SingleTickerProvid
         children: const [
           MenuManagementTab(),
           TablesManagementTab(),
+          WaitersManagementTab(), // NOVI TAB
           StatisticsTab(),
         ],
       ),
@@ -185,7 +189,6 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
 
     return Column(
       children: [
-        // Forma za dodavanje/uređivanje
         Container(
           padding: const EdgeInsets.all(16),
           margin: const EdgeInsets.all(16),
@@ -202,39 +205,23 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
               const SizedBox(height: 16),
               TextField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Naziv proizvoda',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Naziv proizvoda', border: OutlineInputBorder()),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _priceController,
-                decoration: const InputDecoration(
-                  labelText: 'Cijena (RSD)',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Cijena (RSD)', border: OutlineInputBorder()),
                 keyboardType: TextInputType.number,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<MenuCategory>(
                 initialValue: _selectedCategory,
-                decoration: const InputDecoration(
-                  labelText: 'Kategorija',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Kategorija', border: OutlineInputBorder()),
                 items: MenuCategory.values.map((category) {
-                  return DropdownMenuItem(
-                    value: category,
-                    child: Text(category.displayName),
-                  );
+                  return DropdownMenuItem(value: category, child: Text(category.displayName));
                 }).toList(),
                 onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _selectedCategory = value;
-                    });
-                  }
+                  if (value != null) setState(() => _selectedCategory = value);
                 },
               ),
               const SizedBox(height: 16),
@@ -243,10 +230,7 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () => _addOrUpdateItem(menuProvider),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
-                        foregroundColor: Colors.white,
-                      ),
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
                       child: Text(_editingId == null ? 'Dodaj' : 'Ažuriraj'),
                     ),
                   ),
@@ -264,7 +248,6 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
             ],
           ),
         ),
-        // Lista proizvoda
         Expanded(
           child: menuProvider.isLoading
               ? const Center(child: CircularProgressIndicator())
@@ -282,20 +265,9 @@ class _MenuManagementTabState extends State<MenuManagementTab> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit, color: Colors.blue),
-                        onPressed: () => _editItem(item),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete, color: Colors.red),
-                        onPressed: () => _deleteItem(menuProvider, item),
-                      ),
-                      Switch(
-                        value: item.isAvailable,
-                        onChanged: (_) {
-                          menuProvider.toggleAvailability(item.id);
-                        },
-                      ),
+                      IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _editItem(item)),
+                      IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => _deleteItem(menuProvider, item)),
+                      Switch(value: item.isAvailable, onChanged: (_) => menuProvider.toggleAvailability(item.id)),
                     ],
                   ),
                 ),
@@ -321,64 +293,146 @@ class _TablesManagementTabState extends State<TablesManagementTab> {
   final TextEditingController _tableNumberController = TextEditingController();
 
   void _addTable(TableProvider provider) {
-    if (_tableNumberController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unesite broj stola')),
-      );
-      return;
-    }
+    if (_tableNumberController.text.isEmpty) return;
 
     final number = int.tryParse(_tableNumberController.text);
-    if (number == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Neispravan broj stola')),
-      );
-      return;
-    }
+    if (number == null) return;
 
     final exists = provider.tables.any((t) => t.number == number);
     if (exists) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Sto broj $number već postoji')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sto broj $number već postoji')));
       return;
     }
 
-    // Kreiramo novi sto i šaljemo ga provideru
-    final noviSto = CafeTable(
-      id: number, // Za ID koristimo sam broj stola kako ne bi bilo duplikata
-      number: number,
-      isOccupied: false,
-      orders: [],
-      totalAmount: 0.0,
-    );
+    final noviSto = CafeTable(id: number, number: number, isOccupied: false, orders: [], totalAmount: 0.0);
     provider.addTable(noviSto);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Sto $number dodat')),
-    );
     _tableNumberController.clear();
   }
 
   void _deleteTable(TableProvider provider, CafeTable table) {
+    provider.deleteTable(table.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tableProvider = Provider.of<TableProvider>(context);
+
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12)),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _tableNumberController,
+                  decoration: const InputDecoration(labelText: 'Broj stola', border: OutlineInputBorder()),
+                  keyboardType: TextInputType.number,
+                ),
+              ),
+              const SizedBox(width: 12),
+              ElevatedButton(
+                onPressed: () => _addTable(tableProvider),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                child: const Text('Dodaj sto'),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: tableProvider.isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : GridView.builder(
+            padding: const EdgeInsets.all(16),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, childAspectRatio: 1, crossAxisSpacing: 16, mainAxisSpacing: 16),
+            itemCount: tableProvider.tables.length,
+            itemBuilder: (context, index) {
+              final table = tableProvider.tables[index];
+              return Card(
+                elevation: 4,
+                color: table.isOccupied ? Colors.red.shade100 : Colors.green.shade100,
+                child: Stack(
+                  children: [
+                    Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.table_restaurant, size: 40, color: table.isOccupied ? Colors.red.shade700 : Colors.green.shade700),
+                          Text('Sto ${table.number}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      top: 4, right: 4,
+                      child: IconButton(icon: const Icon(Icons.delete, size: 20, color: Colors.red), onPressed: () => _deleteTable(tableProvider, table)),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ==================== TAB 3: UPRAVLJANJE KELNERIMA ====================
+
+class WaitersManagementTab extends StatefulWidget {
+  const WaitersManagementTab({super.key});
+
+  @override
+  State<WaitersManagementTab> createState() => _WaitersManagementTabState();
+}
+
+class _WaitersManagementTabState extends State<WaitersManagementTab> {
+  final TextEditingController _fullNameController = TextEditingController();
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _addWaiter(AuthProvider provider) {
+    if (_fullNameController.text.isEmpty || _usernameController.text.isEmpty || _passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Popunite sva polja!')));
+      return;
+    }
+
+    provider.addWaiter(
+      _fullNameController.text,
+      _usernameController.text,
+      _passwordController.text,
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kelner uspešno dodat!')));
+
+    _fullNameController.clear();
+    _usernameController.clear();
+    _passwordController.clear();
+  }
+
+  void _deleteWaiter(AuthProvider provider, String id, String name) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Brisanje stola'),
-        content: Text('Da li ste sigurni da želite obrisati sto ${table.number}?'),
+        title: const Text('Brisanje kelnera'),
+        content: Text('Da li ste sigurni da želite da obrišete kelnera $name?'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Odustani'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Odustani')),
           TextButton(
             onPressed: () {
-              // Pozivamo brisanje iz providera
-              provider.deleteTable(table.id);
+              provider.deleteWaiter(id);
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Sto ${table.number} obrisan')),
-              );
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kelner obrisan')));
             },
             child: const Text('Obriši', style: TextStyle(color: Colors.red)),
           ),
@@ -389,11 +443,12 @@ class _TablesManagementTabState extends State<TablesManagementTab> {
 
   @override
   Widget build(BuildContext context) {
-    final tableProvider = Provider.of<TableProvider>(context);
+    final authProvider = Provider.of<AuthProvider>(context);
+    final waiters = authProvider.allWaiters;
 
     return Column(
       children: [
-        // Forma za dodavanje stola
+        // Forma za dodavanje kelnera
         Container(
           padding: const EdgeInsets.all(16),
           margin: const EdgeInsets.all(16),
@@ -401,48 +456,65 @@ class _TablesManagementTabState extends State<TablesManagementTab> {
             color: Colors.grey.shade100,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: TextField(
-                  controller: _tableNumberController,
-                  decoration: const InputDecoration(
-                    labelText: 'Broj stola',
-                    border: OutlineInputBorder(),
-                  ),
-                  keyboardType: TextInputType.number,
-                ),
+              const Text('Dodaj novog kelnera', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _fullNameController,
+                decoration: const InputDecoration(labelText: 'Ime i prezime', border: OutlineInputBorder()),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _usernameController,
+                      decoration: const InputDecoration(labelText: 'Korisničko ime', border: OutlineInputBorder()),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _passwordController,
+                      decoration: const InputDecoration(labelText: 'Lozinka', border: OutlineInputBorder()),
+                      obscureText: true,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () => _addTable(tableProvider),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text('Dodaj sto'),
+                onPressed: () => _addWaiter(authProvider),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16)),
+                child: const Text('DODAJ KELNERA', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           ),
         ),
-        // Grid stolova
+
+        // Lista postojećih kelnera
         Expanded(
-          child: tableProvider.isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              childAspectRatio: 1,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-            ),
-            itemCount: tableProvider.tables.length,
+          child: ListView.builder(
+            padding: const EdgeInsets.all(8),
+            itemCount: waiters.length,
             itemBuilder: (context, index) {
-              final table = tableProvider.tables[index];
-              return SimpleTableCard(
-                table: table,
-                onDelete: () => _deleteTable(tableProvider, table),
+              final waiter = waiters[index];
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Colors.deepPurple,
+                    child: Icon(Icons.person, color: Colors.white),
+                  ),
+                  title: Text(waiter.fullName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text('Korisničko ime: ${waiter.username}'),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.red),
+                    onPressed: () => _deleteWaiter(authProvider, waiter.id, waiter.fullName),
+                  ),
+                ),
               );
             },
           ),
@@ -452,61 +524,7 @@ class _TablesManagementTabState extends State<TablesManagementTab> {
   }
 }
 
-// Jednostavna kartica za sto (bez drag and drop)
-class SimpleTableCard extends StatelessWidget {
-  final CafeTable table;
-  final VoidCallback onDelete;
-
-  const SimpleTableCard({
-    super.key,
-    required this.table,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 4,
-      color: table.isOccupied ? Colors.red.shade100 : Colors.green.shade100,
-      child: Stack(
-        children: [
-          Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.table_restaurant,
-                  size: 40,
-                  color: table.isOccupied ? Colors.red.shade700 : Colors.green.shade700,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Sto ${table.number}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                if (table.isOccupied)
-                  Text(
-                    'Zauzet',
-                    style: TextStyle(fontSize: 12, color: Colors.red.shade700),
-                  ),
-              ],
-            ),
-          ),
-          Positioned(
-            top: 4,
-            right: 4,
-            child: IconButton(
-              icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-              onPressed: onDelete,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ==================== TAB 3: STATISTIKA ====================
+// ==================== TAB 4: STATISTIKA ====================
 
 class StatisticsTab extends StatelessWidget {
   const StatisticsTab({super.key});
@@ -524,193 +542,43 @@ class StatisticsTab extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            const SizedBox(height: 20),
-            const Text(
-              'Statistika kafića',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-            ),
+            const Text('Statistika kafića', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
             const SizedBox(height: 30),
-
-            // Kartice sa statistikom
             Row(
               children: [
-                Expanded(
-                  child: _StatCard(
-                    title: 'Ukupno stolova',
-                    value: ukupnoStolova.toString(),
-                    icon: Icons.table_restaurant,
-                    color: Colors.blue,
-                  ),
-                ),
+                Expanded(child: _StatCard(title: 'Ukupno', value: ukupnoStolova.toString(), icon: Icons.table_restaurant, color: Colors.blue)),
                 const SizedBox(width: 16),
-                Expanded(
-                  child: _StatCard(
-                    title: 'Slobodni stolovi',
-                    value: slobodniStolovi.toString(),
-                    icon: Icons.check_circle,
-                    color: Colors.green,
-                  ),
-                ),
+                Expanded(child: _StatCard(title: 'Slobodno', value: slobodniStolovi.toString(), icon: Icons.check_circle, color: Colors.green)),
                 const SizedBox(width: 16),
-                Expanded(
-                  child: _StatCard(
-                    title: 'Zauzeti stolovi',
-                    value: zauzetiStolovi.toString(),
-                    icon: Icons.table_restaurant,
-                    color: Colors.red,
-                  ),
-                ),
+                Expanded(child: _StatCard(title: 'Zauzeto', value: zauzetiStolovi.toString(), icon: Icons.table_restaurant, color: Colors.red)),
               ],
-            ),
-
-            const SizedBox(height: 30),
-
-            // Procenat popunjenosti
-            Card(
-              elevation: 4,
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    const Text(
-                      'Popunjenost kafića',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 20),
-                    LinearProgressIndicator(
-                      value: ukupnoStolova > 0 ? zauzetiStolovi / ukupnoStolova : 0,
-                      backgroundColor: Colors.grey.shade300,
-                      color: Colors.deepPurple,
-                      minHeight: 20,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '${ukupnoStolova > 0 ? ((zauzetiStolovi / ukupnoStolova) * 100).toStringAsFixed(1) : 0}% popunjeno',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 30),
-
-            // Informacija o meniju
-            Card(
-              elevation: 4,
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    const Text(
-                      'Meni',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 16),
-                    _buildMenuStats(context),
-                  ],
-                ),
-              ),
             ),
           ],
         ),
       ),
     );
   }
-
-  Widget _buildMenuStats(BuildContext context) {
-    final menuProvider = Provider.of<MenuProvider>(context);
-
-    final items = menuProvider.allItems;
-    final ukupnoProizvoda = items.length;
-    final dostupniProizvodi = items.where((i) => i.isAvailable).length;
-
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _StatCard(
-              title: 'Ukupno proizvoda',
-              value: ukupnoProizvoda.toString(),
-              icon: Icons.restaurant_menu,
-              color: Colors.orange,
-              small: true,
-            ),
-            _StatCard(
-              title: 'Dostupno',
-              value: dostupniProizvodi.toString(),
-              icon: Icons.check_circle,
-              color: Colors.green,
-              small: true,
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        // Lista po kategorijama
-        ...MenuCategory.values.map((category) {
-          final count = items.where((i) => i.category == category).length;
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                Icon(category.icon, size: 20),
-                const SizedBox(width: 12),
-                SizedBox(width: 100, child: Text(category.displayName)),
-                const Spacer(),
-                Text('$count proizvoda'),
-              ],
-            ),
-          );
-        }),
-      ],
-    );
-  }
 }
 
-// Widget za statističku karticu
 class _StatCard extends StatelessWidget {
   final String title;
   final String value;
   final IconData icon;
   final Color color;
-  final bool small;
 
-  const _StatCard({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-    this.small = false,
-  });
+  const _StatCard({required this.title, required this.value, required this.icon, required this.color});
 
   @override
   Widget build(BuildContext context) {
     return Card(
       elevation: 3,
       child: Padding(
-        padding: EdgeInsets.all(small ? 12 : 16),
+        padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Icon(icon, size: small ? 30 : 40, color: color),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: small ? 20 : 28,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: small ? 10 : 12,
-                color: Colors.grey.shade600,
-              ),
-              textAlign: TextAlign.center,
-            ),
+            Icon(icon, size: 40, color: color),
+            Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: color)),
+            Text(title, style: TextStyle(fontSize: 12, color: Colors.grey.shade600), textAlign: TextAlign.center),
           ],
         ),
       ),
