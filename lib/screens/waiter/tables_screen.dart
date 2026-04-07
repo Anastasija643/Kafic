@@ -19,7 +19,6 @@ class TablesScreen extends StatelessWidget {
         title: const Text('Stolovi'),
         centerTitle: true,
         actions: [
-          // Ime kelnera
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Center(
@@ -29,7 +28,6 @@ class TablesScreen extends StatelessWidget {
               ),
             ),
           ),
-          // Dugme za odjavu
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
@@ -60,22 +58,22 @@ class TablesScreen extends StatelessWidget {
       body: tableProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : GridView.builder(
-              padding: const EdgeInsets.all(16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,  // 2 stola u redu
-                childAspectRatio: 0.8,  // Visina malo veća od širine
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-              ),
-              itemCount: tableProvider.tables.length,
-              itemBuilder: (context, index) {
-                final table = tableProvider.tables[index];
-                return TableCard(
-                  table: table,
-                  onTap: () => _onTableTap(context, table),
-                );
-              },
-            ),
+        padding: const EdgeInsets.all(16),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 1.0,  // 1:1 odnos za krugove
+          crossAxisSpacing: 20,
+          mainAxisSpacing: 20,
+        ),
+        itemCount: tableProvider.tables.length,
+        itemBuilder: (context, index) {
+          final table = tableProvider.tables[index];
+          return TableCircle(
+            table: table,
+            onTap: () => _onTableTap(context, table),
+          );
+        },
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           tableProvider.loadTables();
@@ -93,7 +91,6 @@ class TablesScreen extends StatelessWidget {
     final orderProvider = Provider.of<OrderProvider>(context, listen: false);
 
     if (!table.isOccupied) {
-      // Slobodan sto - pitaj da li da ga zauzme
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
@@ -116,7 +113,6 @@ class TablesScreen extends StatelessWidget {
                 );
                 Navigator.pop(context);
 
-                // Postavi trenutni sto i otvori menu
                 orderProvider.setCurrentTable(table.id);
                 Navigator.push(
                   context,
@@ -131,7 +127,6 @@ class TablesScreen extends StatelessWidget {
         ),
       );
     } else {
-      // Zauzet sto - idi direkt na menu
       orderProvider.setCurrentTable(table.id);
       Navigator.push(
         context,
@@ -143,12 +138,12 @@ class TablesScreen extends StatelessWidget {
   }
 }
 
-// Widget za prikaz jednog stola
-class TableCard extends StatelessWidget {
+// KRUG ZA PRIKAZ STOLA (umjesto kvadratne kartice)
+class TableCircle extends StatelessWidget {
   final CafeTable table;
   final VoidCallback onTap;
 
-  const TableCard({
+  const TableCircle({
     super.key,
     required this.table,
     required this.onTap,
@@ -156,73 +151,91 @@ class TableCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            color: _getStatusColor(),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Ikonica stola
-              Icon(
-                table.isOccupied ? Icons.table_restaurant : Icons.table_bar,
-                size: 60,
-                color: Colors.white,
-              ),
-              const SizedBox(height: 16),
-
-              // Broj stola
-              Text(
-                'STO ${table.number}',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              // Status
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  table.isOccupied ? 'ZAUPZET' : 'SLOBODAN',
-                  style: const TextStyle(
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,  // OVO PRAVI KRUG!
+          color: _getStatusColor(),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            // Centrirani sadržaj
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Ikonica stola
+                  Icon(
+                    table.isOccupied ? Icons.table_restaurant : Icons.table_bar,
+                    size: 40,
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                  ),
+                  const SizedBox(height: 8),
+                  // Broj stola
+                  Text(
+                    '${table.number}',
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  // Status
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      table.isOccupied ? 'ZAUZET' : 'SLOBODAN',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  if (table.isOccupied) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _getTimeString(table.occupiedSince),
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.8),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            // Indikator za zauzet sto (mala crvena tačka)
+            if (table.isOccupied)
+              Positioned(
+                top: 12,
+                right: 12,
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.red,
                   ),
                 ),
               ),
-
-              if (table.isOccupied) ...[
-                const SizedBox(height: 8),
-                // Vreme zauzeća
-                Text(
-                  _getTimeString(table.occupiedSince),
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -230,9 +243,9 @@ class TableCard extends StatelessWidget {
 
   Color _getStatusColor() {
     if (table.isOccupied) {
-      return Colors.red.shade700;  // Zauzet - crveno
+      return Colors.red.shade600;  // Zauzet - crveno
     } else {
-      return Colors.green.shade700; // Slobodan - zeleno
+      return Colors.green.shade600; // Slobodan - zeleno
     }
   }
 
@@ -241,10 +254,10 @@ class TableCard extends StatelessWidget {
     final difference = DateTime.now().difference(time);
     final minutes = difference.inMinutes;
     if (minutes < 60) {
-      return 'Pre $minutes min';
+      return '$minutes min';
     } else {
       final hours = minutes ~/ 60;
-      return 'Pre $hours h';
+      return '$hours h';
     }
   }
 }

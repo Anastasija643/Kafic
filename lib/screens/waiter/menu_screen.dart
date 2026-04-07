@@ -213,26 +213,19 @@ class _MenuScreenState extends State<MenuScreen> with SingleTickerProviderStateM
         final item = items[index];
         return _MenuItemCard(
           item: item,
-          onAdd: () {
-            orderProvider.addToOrder(item);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('${item.name} dodato u korpu'),
-                duration: const Duration(seconds: 1),
-                action: SnackBarAction(
-                  label: 'KORPA',
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const CartScreen(),
-                      ),
-                    );
-                  },
+            onAdd: () {
+              orderProvider.addToOrder(item);
+              // SnackBar poruka - traje 1 sekundu, ne smeta
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('✓ ${item.name} dodat u korpu'),
+                  duration: const Duration(seconds: 1),  // SAMO 1 SEKUNDA
+                  backgroundColor: Colors.green,
+                  behavior: SnackBarBehavior.floating,  // Plutajuća poruka
+                  margin: const EdgeInsets.all(10),     // Ne prekriva dugmad
                 ),
-              ),
-            );
-          },
+              );
+            }
         );
       },
     );
@@ -272,7 +265,7 @@ class _MenuItemCard extends StatelessWidget {
               child: Center(
                 child: Icon(
                   item.category.icon,
-                  size: 50,
+                  size: 25,
                   color: Colors.grey.shade600,
                 ),
               ),
@@ -301,7 +294,7 @@ class _MenuItemCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${item.price.toStringAsFixed(2)} KM',
+                        '${item.price.toStringAsFixed(2)} RSD',
                         style: TextStyle(
                           fontSize: 14,
                           color: Colors.grey.shade700,
