@@ -35,4 +35,12 @@ class AuthService {
   List<User> getAllWaiters() {
     return _userBox.values.where((u) => u.role == UserRole.waiter).toList();
   }
+  // ADMIN FUNKCIJE ZA KELNERE
+  Future<void> addWaiter(User waiter) async {
+    await _userBox.put(waiter.id, waiter);
+  }
+
+  Future<void> deleteWaiter(String id) async {
+    await _userBox.delete(id);
+  }
 }
