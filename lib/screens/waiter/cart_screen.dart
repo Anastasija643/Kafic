@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/order_provider.dart';
 import '../../providers/table_provider.dart';
+import '../../models/order_item.dart';
+import 'split_bill_dialog.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -236,6 +238,123 @@ class CartScreen extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.clear_all),
                     label: const Text('OSLOBODI STO (BEZ RAČUNA)'),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // DUGME ZA PODJELU RAČUNA (SPLIT BILL)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final tableId = orderProvider.currentTableId;
+                      if (tableId == null) return;
+
+                      final result = await showDialog<Map<String, dynamic>>(
+                        context: context,
+                        builder: (context) => SplitBillDialog(
+                          items: orderProvider.currentOrder,
+                          totalAmount: orderProvider.totalAmount,
+                          onConfirm: (amounts, splits) {
+                            Navigator.pop(context, {
+                              'amounts': amounts,
+                              'splits': splits,
+                            });
+                          },
+                        ),
+                      );
+
+                      if (result != null && context.mounted) {
+                        final amounts = result['amounts'] as List<double>;
+                        final splits = result['splits'] as List<dynamic>;
+
+                        // Pretvori splits u List<List<OrderItem>>
+                        final List<List<OrderItem>> convertedSplits = [];
+                        for (var split in splits) {
+                          convertedSplits.add(List<OrderItem>.from(split));
+                        }
+
+                        // Prikaži pregled podijeljenih računa
+                        showDialog(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('Podijeljeni računi'),
+                            content: SizedBox(
+                              width: double.maxFinite,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ...List.generate(amounts.length, (index) {
+                                    final splitItems = convertedSplits[index];
+                                    return Card(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      child: ListTile(
+                                        title: Text('Osoba ${index + 1}'),
+                                        subtitle: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text('Iznos: ${amounts[index].toStringAsFixed(2)} RSD'),
+                                            if (splitItems.isNotEmpty)
+                                              Text(
+                                                'Stavke: ${splitItems.map((i) => '${i.quantity}x ${i.name}').join(', ')}',
+                                                style: const TextStyle(fontSize: 12),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                  const Divider(),
+                                  Text(
+                                    'Ukupno: ${amounts.fold(0.0, (sum, a) => sum + a).toStringAsFixed(2)} RSD',
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('Zatvori'),
+                              ),
+                              ElevatedButton(
+                                onPressed: () async {
+                                  Navigator.pop(context);
+
+                                  // Oslobodi sto nakon podjele
+                                  await tableProvider.releaseTable(tableId);
+                                  orderProvider.clearOrder();
+                                  await tableProvider.loadTables();
+
+                                  if (context.mounted) {
+                                    Navigator.pop(context);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('✅ Račun podijeljen i sto oslobođen!'),
+                                        backgroundColor: Colors.green,
+                                      ),
+                                    );
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.green,
+                                  foregroundColor: Colors.white,
+                                ),
+                                child: const Text('ZATVORI STO'),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.purple,
+                      side: const BorderSide(color: Colors.purple),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    icon: const Icon(Icons.people_alt),
+                    label: const Text('PODELI RAČUN'),
                   ),
                 ),
 
