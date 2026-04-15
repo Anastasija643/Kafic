@@ -41,6 +41,11 @@ dependencies:
   provider: ^6.1.5+1
   uuid: ^4.0.0
 
+  pdf: ^3.10.7           # Za kreiranje PDF fajlova
+  printing: ^5.11.1      # Za štampanje i dijeljenje PDF-a
+  path_provider: ^2.1.2  # Za čuvanje fajlova na uređaj
+  share_plus: ^7.2.1     # Za dijeljenje PDF fajla
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

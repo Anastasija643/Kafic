@@ -4,6 +4,7 @@ import '../../providers/order_provider.dart';
 import '../../providers/table_provider.dart';
 import '../../models/order_item.dart';
 import 'split_bill_dialog.dart';
+import '../../services/pdf_service.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -355,6 +356,67 @@ class CartScreen extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.people_alt),
                     label: const Text('PODELI RAČUN'),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // ==================== DUGME ZA PDF RAČUN ====================
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final tableId = orderProvider.currentTableId;
+                      if (tableId == null) return;
+
+                      final table = tableProvider.getTableById(tableId);
+                      if (table == null) return;
+
+                      try {
+                        // Prikaži loading
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Kreiram PDF račun...'),
+                            duration: Duration(seconds: 1),
+                          ),
+                        );
+
+                        // Generiši PDF i podijeli
+                        await PdfService.shareReceipt(
+                          tableNumber: table.number,
+                          items: orderProvider.currentOrder,
+                          total: orderProvider.totalAmount,
+                          date: DateTime.now(),
+                          waiterName: null,
+                        );
+
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('✅ PDF račun je kreiran!'),
+                              backgroundColor: Colors.green,
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('❌ Greška: $e'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.teal,
+                      side: const BorderSide(color: Colors.teal),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    icon: const Icon(Icons.picture_as_pdf),
+                    label: const Text('PDF RAČUN'),
                   ),
                 ),
 
